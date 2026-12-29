@@ -6,7 +6,7 @@ import { stripTypeScriptTypes } from "node:module"
 import vm from "node:vm"
 import test from "node:test"
 
-const base = "https://animesfhd.net"
+const base = "https://animesfhd.org"
 const sourceFile = new URL("../src/animesfhd/animesfhd.ts", import.meta.url)
 const fixture = name => JSON.parse(readFileSync(new URL(`./fixtures/animesfhd/${name}.json`, import.meta.url), "utf8").replace(/^\uFEFF/, ""))
 const clone = value => JSON.parse(JSON.stringify(value))
