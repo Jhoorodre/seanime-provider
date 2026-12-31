@@ -289,7 +289,8 @@ class Provider {
                     id: chapId,
                     providerId: "cubari",
                     title: name,
-                    number: parseFloat(chapterNum) || 0,
+                    chapter: chapterNum,
+                    index: 0,
                     url: `${this.baseUrl}/read/${source}/${slug}/${chapterNum}/${groupNum}`,
                     scanlator: groupName,
                     updatedAt: releaseDate,
@@ -297,8 +298,9 @@ class Provider {
             }
         }
 
-        // Ordenar decrecente por numero do capitulo
-        chapters.sort((a, b) => b.number - a.number);
+        // O Seanime espera ordem crescente, com index de 0 a n
+        chapters.sort((a, b) => (parseFloat(a.chapter) || 0) - (parseFloat(b.chapter) || 0));
+        chapters.forEach((c, i) => c.index = i);
 
         return chapters;
     }

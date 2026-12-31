@@ -305,6 +305,9 @@ class Provider {
                     language: "pt-BR"
                 } as any);
             }
+            // O site devolve do mais novo para o mais antigo; o Seanime espera index 0 = primeiro
+            chapters.sort((a, b) => (parseFloat(a.chapter) || 0) - (parseFloat(b.chapter) || 0));
+            chapters.forEach((c, n) => c.index = n);
             return chapters;
         } catch(e) {
             console.error(e);

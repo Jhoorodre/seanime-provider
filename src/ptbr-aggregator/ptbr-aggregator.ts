@@ -129,7 +129,7 @@ class Provider {
                 const name = t.name.toLowerCase();
 
                 // Checa casos como S02E05 ou S2 - 05
-                const sMatch = name.match(/\bs(\d{1,2})\s*(?:e|ep|episode|-)\s*0*(\d{1,3})\b/i);
+                const sMatch = name.match(/\bs(\d{1,2})\s*(?:e|ep|episode|-)\s*0*(\d{1,3})(?:v\d+)?\b/i);
                 if (sMatch) {
                     const ep = parseInt(sMatch[2], 10);
                     if (ep !== epNum) return false; // Se o episódio não bate, rejeita
@@ -139,7 +139,7 @@ class Provider {
                 // Se o provedor não soube o episódio (-1), aplicamos um filtro super rígido de texto:
                 // Só passa se tiver "05", "E05", "- 05", etc no título.
                 // Note que isso PODE pegar S02E05, e tudo bem! O Seanime faz o mapeamento absoluto/relativo depois.
-                const regex = new RegExp(`(?:\\b(?:E|Ep|Episode)\\s*0?${epNum}\\b|(?:^|\\s)-\\s*0?${epNum}\\b|\\s0?${epNum}\\s*(?:\\[|\\(|\\.mkv|\\.mp4|$))`, "i");
+                const regex = new RegExp(`(?:\\b(?:E|Ep|Episode)\\s*0?${epNum}(?:v\\d+)?\\b|(?:^|\\s)-\\s*0?${epNum}(?:v\\d+)?\\b|\\s0?${epNum}(?:v\\d+)?\\s*(?:\\[|\\(|\\.mkv|\\.mp4|$))`, "i");
                 return regex.test(name);
             });
         }
@@ -188,16 +188,20 @@ class Provider {
                 const titleMatch = item.match(/<title><!\[CDATA\[(.*?)\]\]><\/title>/) || item.match(/<title>(.*?)<\/title>/);
                 const linkMatch = item.match(/<link>(.*?)<\/link>/);
                 if (titleMatch && linkMatch) {
+                    const hash = (item.match(/<nyaa:infoHash>([a-fA-F0-9]{40})<\/nyaa:infoHash>/) || [])[1] || "";
+                    const pubDate = new Date((item.match(/<pubDate>(.*?)<\/pubDate>/) || [])[1] || "");
                     torrents.push({
                         name: "[Nyaa] " + titleMatch[1],
-                        date: new Date().toISOString(),
+                        date: (isNaN(pubDate.getTime()) ? new Date() : pubDate).toISOString(),
                         size: 0,
                         formattedSize: "",
                         seeders: 0,
                         leechers: 0,
                         downloadCount: 0,
                         link: linkMatch[1],
-                        infoHash: "",
+                        downloadUrl: linkMatch[1],
+                        magnetLink: hash ? `magnet:?xt=urn:btih:${hash}&dn=${encodeURIComponent(titleMatch[1])}` : "",
+                        infoHash: hash,
                         episodeNumber: -1,
                         isBestRelease: false,
                         confirmed: false,
