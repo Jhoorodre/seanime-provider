@@ -61,7 +61,9 @@ async function playground(type: string, language: string, code: string, fn: stri
     }
     const body: any = await res.json().catch(() => ({}))
     if (!res.ok) return { ok: false, value: "", logs: "", error: `HTTP ${res.status}: ${body?.error ?? "unknown error"}` }
-    const { value = "", logs = "" } = body?.data ?? {}
+    const value = body?.data?.value
+    const logs = typeof body?.data?.logs === "string" ? body.data.logs : ""
+    if (typeof value !== "string") return { ok: false, value: "", logs, error: "Invalid Playground response: expected data.value string" }
     if (value.startsWith("ERROR:")) return { ok: false, value, logs, error: value }
     return { ok: true, value, logs }
 }
