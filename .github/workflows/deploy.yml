@@ -7,12 +7,14 @@ on:
       - 'src/**/*.ts'
       - 'src/**/*.json'
       - 'marketplace.json'
+      - '.github/workflows/deploy.yml'
   pull_request:
     branches: [master, main]
     paths:
       - 'src/**/*.ts'
       - 'src/**/*.json'
       - 'marketplace.json'
+      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
 jobs:
@@ -46,8 +48,8 @@ jobs:
             echo "📦 Checking $dir"
             
             if [ ! -f "$ts_file" ]; then
-              echo "⚠️  No matching TS file found for $manifest"
-              continue
+              echo "❌ No matching TS file found for $manifest"
+              exit 1
             fi
             
             if ! jq empty "$manifest"; then
@@ -129,7 +131,7 @@ jobs:
           
           for manifest in src/*/*.json; do
             ID=$(jq -r '.id' "$manifest")
-            if ! echo "$MARKETPLACE_IDS" | grep -q "^$ID$"; then
+            if ! echo "$MARKETPLACE_IDS" | grep -Fxq -- "$ID"; then
               echo "⚠️  WARNING: Extension '$ID' ($manifest) is NOT registered in marketplace.json!"
               echo "- ⚠️ **$ID** is missing from \`marketplace.json\`" >> $GITHUB_STEP_SUMMARY
               MISSING=$((MISSING+1))
@@ -138,8 +140,7 @@ jobs:
           
           if [ $MISSING -gt 0 ]; then
             echo "❌ Found $MISSING extensions missing from marketplace.json."
-            # Uncomment the next line if you want to force the pipeline to fail when an extension isn't in the marketplace
-            # exit 1
+            exit 1
           else
             echo "✅ All extensions are correctly registered in the marketplace."
             echo "✅ Marketplace is 100% in sync!" >> $GITHUB_STEP_SUMMARY
