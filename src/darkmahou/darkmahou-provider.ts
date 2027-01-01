@@ -247,7 +247,8 @@ class TorrentParser {
             }
         }
         
-        if (lName.match(/\bs\d+\b/) && !lName.match(/\bs\d+e\d+\b/)) {
+        // "S2 - 05" é um episódio da 2ª temporada, não um batch
+        if (lName.match(/\bs\d+\b/) && !lName.match(/\bs\d+e\d+\b/) && !lName.match(/\bs\d+\s+-\s+\d{1,3}(?:v\d+)?\b/)) {
             return true;
         }
         

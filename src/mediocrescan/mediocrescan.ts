@@ -64,6 +64,17 @@ class Provider {
         throw lastError || new Error("Todos os hosts da API do MediocreScan falharam")
     }
 
+    // O token fica em cache global: se expirar (401), faz login de novo e repete a chamada uma vez.
+    private async authFetch(path: string): Promise<Response> {
+        const call = async () => this.apiFetch(path, {
+            headers: { ...this.defaultHeaders, "Authorization": await this.authenticate() }
+        })
+        const res = await call()
+        if (res.status !== 401) return res
+        globalCachedToken = null
+        return call()
+    }
+
     private getMelhorTitulo(obra: any): string {
         // 1. Tenta pegar dos títulos alternativos
         if (obra.obr_titulos_alternativos) {
@@ -137,15 +148,12 @@ class Provider {
         if (!opts?.query?.trim()) return [];
 
         try {
-            const token = await this.authenticate();
             // A rota de pesquisa exata fornecida pelo network tab: /obras/buscar?string=...
             // temCapitulo/formato as in the reference extension: without them the API also returns works with no chapters (empty page lists)
             const searchPath = `/obras/buscar?string=${encodeURIComponent(opts.query)}&limite=24&pagina=1&temCapitulo=true&formato=1,4,5,8,9,13`;
             console.log("URL de busca:", `${this.currentApiHost()}${searchPath}`);
 
-            const response = await this.apiFetch(searchPath, {
-                headers: { ...this.defaultHeaders, "Authorization": token }
-            });
+            const response = await this.authFetch(searchPath);
             
             console.log("Status da resposta da busca:", response.status);
 
@@ -186,16 +194,8 @@ class Provider {
 
     async findChapters(mangaId: string): Promise<ChapterDetails[]> {
         try {
-            const token = await this.authenticate();
 
-            const response = await this.apiFetch(`/obras/${mangaId}`, {
-                headers: { ...this.defaultHeaders, "Authorization": token }
-            });
-
-            if (response.status === 401) {
-                globalCachedToken = null; // Token expirou, limpa o cache global
-                throw new Error("Token expirado");
-            }
+            const response = await this.authFetch(`/obras/${mangaId}`);
 
             if (!response.ok) return [];
 
@@ -237,14 +237,11 @@ class Provider {
 
     async findChapterPages(chapterId: string): Promise<ChapterPage[]> {
         try {
-            const token = await this.authenticate();
             // chapterId = "6|242"
             const [mId, cId] = chapterId.split("|");
 
             // 1. Pegar o UUID do capítulo na API do backend
-            const apiResponse = await this.apiFetch(`/capitulos/${cId}`, {
-                headers: { ...this.defaultHeaders, "Authorization": token }
-            });
+            const apiResponse = await this.authFetch(`/capitulos/${cId}`);
 
             if (!apiResponse.ok) throw `HTTP ${apiResponse.status} ao buscar o capítulo ${cId}`;
             
